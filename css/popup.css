@@ -250,6 +250,40 @@ h1 {
   color: white;
 }
 
+.fill-page {
+  width: 100%;
+}
+
+.account-item {
+  flex-wrap: wrap;
+}
+
+.account-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.account-actions button {
+  border: 1px solid #d5dbf5;
+  border-radius: 4px;
+  background: white;
+  color: #4a6cf7;
+  font-size: 12px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.account-actions button:hover {
+  background: #f0f4ff;
+}
+
+.account-actions .delete {
+  margin-left: auto;
+  color: #c0392b;
+}
+
 /* Email actions styles */
 .email-actions {
   margin-top: 20px;

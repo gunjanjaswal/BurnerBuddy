@@ -18,6 +18,13 @@ let simulatedEmails = {};
 let burnerAccounts = {};
 let activePollingIntervals = {};
 
+// The service worker restarts often, so saved accounts are read back every time
+const accountsLoaded = chrome.storage.local.get(['burnerAccounts']).then((result) => {
+  if (result.burnerAccounts) {
+    burnerAccounts = result.burnerAccounts;
+  }
+});
+
 // Initialize extension
 chrome.runtime.onInstalled.addListener(() => {
   console.log('BurnerBuddy extension installed');
@@ -28,43 +35,43 @@ chrome.runtime.onInstalled.addListener(() => {
     title: 'Fill with BurnerBuddy',
     contexts: ['editable']
   });
-  
-  // Load existing burner accounts from storage
-  chrome.storage.local.get(['burnerAccounts'], (result) => {
-    if (result.burnerAccounts) {
-      burnerAccounts = result.burnerAccounts;
-    }
-  });
 });
 
 // Handle context menu clicks
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'fill-with-burnerbuddy') {
-    // Generate a new burner account and fill the form
-    createBurnerAccount(tab.url)
-      .then(burnerData => {
-        // Inject content script to fill the form
-        chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          function: fillFormWithBurnerData,
-          args: [burnerData]
-        });
-        
-        // Start polling for emails
-        startPollingForEmails(burnerData.email, burnerData.password, tab.url);
-        
-        // Update extension icon to show "waiting" state
-        updateExtensionIcon('waiting');
-      })
+    fillWithNewAccount(tab.id, tab.url)
       .catch(error => {
         console.error('Error creating burner account:', error);
       });
   }
 });
 
+// Generate a new burner account and fill the form
+async function fillWithNewAccount(tabId, url) {
+  const burnerData = await createBurnerAccount(url);
+  await fillTab(tabId, burnerData);
+  
+  // Start polling for emails
+  startPollingForEmails(burnerData.email, burnerData.password, url);
+  
+  // Update extension icon to show "waiting" state
+  updateExtensionIcon('waiting');
+}
+
+// Inject the form filler into a tab
+function fillTab(tabId, burnerData) {
+  return chrome.scripting.executeScript({
+    target: { tabId },
+    function: fillFormWithBurnerData,
+    args: [burnerData]
+  });
+}
+
 // Create a new burner account
 async function createBurnerAccount(url) {
   try {
+    await accountsLoaded;
     console.log('Creating new burner account for URL:', url);
     // Generate random user data
     const firstName = generateRandomFirstName();
@@ -372,6 +379,10 @@ function fillFormWithBurnerData(burnerData) {
   // Find all input fields on the page
   const inputFields = document.querySelectorAll('input');
   
+  // Frameworks like React ignore a plain field.value assignment
+  const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const setValue = (field, value) => nativeValue.set.call(field, value);
+  
   inputFields.forEach(field => {
     const fieldType = field.type.toLowerCase();
     const fieldName = (field.name || '').toLowerCase();
@@ -380,16 +391,16 @@ function fillFormWithBurnerData(burnerData) {
     
     // Determine field type based on attributes
     if (fieldType === 'email' || fieldName.includes('email') || fieldId.includes('email') || placeholder.includes('email')) {
-      field.value = burnerData.email;
+      setValue(field, burnerData.email);
     } else if (fieldType === 'password' || fieldName.includes('password') || fieldId.includes('password') || placeholder.includes('password')) {
-      field.value = burnerData.password;
+      setValue(field, burnerData.password);
     } else if (fieldName.includes('first') || fieldId.includes('first') || placeholder.includes('first name')) {
-      field.value = burnerData.firstName;
+      setValue(field, burnerData.firstName);
     } else if (fieldName.includes('last') || fieldId.includes('last') || placeholder.includes('last name')) {
-      field.value = burnerData.lastName;
+      setValue(field, burnerData.lastName);
     } else if (fieldName.includes('name') || fieldId.includes('name') || placeholder.includes('name')) {
       // If it's just "name" without first/last specification, use full name
-      field.value = `${burnerData.firstName} ${burnerData.lastName}`;
+      setValue(field, `${burnerData.firstName} ${burnerData.lastName}`);
     }
     
     // Trigger input event to notify the page of changes
@@ -492,7 +503,28 @@ function resetAllData() {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === 'getBurnerAccounts') {
     console.log('Sending burner accounts to popup');
-    sendResponse({ burnerAccounts });
+    accountsLoaded.then(() => sendResponse({ burnerAccounts }));
+  } else if (message.action === 'fillPage') {
+    // With an email: reuse that identity. Without one: create a new identity.
+    const { tabId, url, email } = message;
+    accountsLoaded
+      .then(() => {
+        const saved = email && (burnerAccounts[new URL(url).hostname] || []).find(acc => acc.email === email);
+        return saved ? fillTab(tabId, saved) : fillWithNewAccount(tabId, url);
+      })
+      .then(() => sendResponse({ success: true }))
+      .catch(error => sendResponse({ success: false, error: error.message }));
+  } else if (message.action === 'deleteAccount') {
+    const { hostname, email } = message;
+    accountsLoaded
+      .then(() => {
+        clearInterval(activePollingIntervals[email]);
+        delete activePollingIntervals[email];
+        burnerAccounts[hostname] = (burnerAccounts[hostname] || []).filter(acc => acc.email !== email);
+        if (burnerAccounts[hostname].length === 0) delete burnerAccounts[hostname];
+        return chrome.storage.local.set({ burnerAccounts });
+      })
+      .then(() => sendResponse({ success: true }));
   } else if (message.action === 'resetAllData') {
     console.log('Reset all data requested');
     const result = resetAllData();

@@ -8,7 +8,7 @@
 
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=googlechrome&logoColor=white)](https://chrome.google.com/webstore)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-34A853?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Version](https://img.shields.io/badge/version-1.0.0-blue)](https://github.com/gunjanjaswal/BurnerBuddy/releases)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue)](https://github.com/gunjanjaswal/BurnerBuddy/releases)
 [![License](https://img.shields.io/badge/License-MIT-success)](LICENSE)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local-FF5E5B)](PRIVACY.md)
 [![Author](https://img.shields.io/badge/by-Gunjan%20Jaswal-9333ea)](https://www.gunjanjaswal.me)
@@ -43,6 +43,7 @@ BurnerBuddy is a one-click consumer privacy tool that combines a **dummy data fo
 | 🔔 | **Email Notifications** | The toolbar badge updates when a new message arrives; read it right in the popup. |
 | ✅ | **Confirmation Links** | One click follows the verification link inside a simulated email. |
 | 🗂️ | **Multiple Accounts** | Create and manage separate burner identities per website. |
+| 🔑 | **Reusable Identities** | Fill a page from the popup, copy an identity's email or password, use it again to log back in, or delete it. |
 | 🔒 | **Privacy-First** | Everything is stored locally in your browser — no servers, no tracking. |
 
 ## 🚀 Installation
@@ -75,6 +76,7 @@ BurnerBuddy is a one-click consumer privacy tool that combines a **dummy data fo
 1. Open the popup and switch to the **My Accounts** tab.
 2. Browse every burner identity you've created.
 3. Click an account to view its inbox.
+4. Use **Fill**, **Copy email** or **Copy password** to log back in with an identity, or **Delete** to remove it.
 
 ## 🔧 Technical Details
 
@@ -122,6 +124,14 @@ BurnerBuddy/
 ## 🤝 Contributing
 
 Contributions are welcome! Open an issue or submit a pull request. Bug reports, new dummy-data locales, and UI polish are all appreciated.
+
+## 📝 Changelog
+
+### 1.1.0 (2026-12-22)
+- Fill the current page straight from the popup, with a new identity or a saved one
+- Copy the email or password of a saved identity, or delete it
+- Form filling now works on sites built with React and similar frameworks
+- Fixed saved identities disappearing after the browser put the extension to sleep
 
 ## 📄 License
 

@@ -19,6 +19,7 @@ const accountsList = document.getElementById('accounts-list');
 
 // Current state
 let currentHostname = '';
+let currentTabInfo = null;
 let currentBurnerAccounts = {};
 let currentEmail = '';
 let currentMessageId = '';
@@ -33,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const url = new URL(currentTab.url);
       currentHostname = url.hostname;
+      currentTabInfo = { tabId: currentTab.id, url: currentTab.url };
       console.log(`Current hostname: ${currentHostname}`);
       
       // Load burner accounts
@@ -54,9 +56,63 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Set up confirm button
   confirmButton.addEventListener('click', handleConfirmClick);
   
+  // Set up fill button (web pages only)
+  const fillButton = document.getElementById('fill-page-btn');
+  fillButton.disabled = !/^https?:/.test(currentTab?.url || '');
+  fillButton.addEventListener('click', () => fillPage(fillButton));
+  
   // Set up check emails button
   document.getElementById('check-emails-btn').addEventListener('click', checkForEmails);
 });
+
+// Fill the current page, with a saved identity if an email is given
+async function fillPage(button, email) {
+  const originalText = button.textContent;
+  button.disabled = true;
+  const response = await chrome.runtime.sendMessage({ action: 'fillPage', ...currentTabInfo, email });
+  button.disabled = false;
+  flashButton(button, response.success ? 'Filled ✓' : "Can't fill this page", originalText);
+  if (response.success && !email) loadBurnerAccounts();
+}
+
+// Show a short confirmation on a button, then restore its label
+function flashButton(button, text, originalText = button.textContent) {
+  button.textContent = text;
+  setTimeout(() => { button.textContent = originalText; }, 1500);
+}
+
+// Fill / copy / delete buttons for one identity
+function createAccountActions(account) {
+  const actions = document.createElement('div');
+  actions.className = 'account-actions';
+  
+  const addAction = (label, handler, className = '') => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.className = className;
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handler(button);
+    });
+    actions.appendChild(button);
+  };
+  const copy = (value) => async (button) => {
+    await navigator.clipboard.writeText(value);
+    flashButton(button, 'Copied ✓');
+  };
+  
+  addAction('Fill', (button) => fillPage(button, account.email));
+  addAction('Copy email', copy(account.email));
+  addAction('Copy password', copy(account.password));
+  addAction('Delete', async () => {
+    if (!confirm(`Delete ${account.email}? Its password can't be recovered.`)) return;
+    await chrome.runtime.sendMessage({ action: 'deleteAccount', hostname: currentHostname, email: account.email });
+    if (currentEmail === account.email) currentEmail = '';
+    loadBurnerAccounts();
+  }, 'delete');
+  
+  return actions;
+}
 
 // Check for emails manually
 function checkForEmails() {
@@ -179,6 +235,7 @@ function renderAccounts() {
     
     accountItem.appendChild(accountInfo);
     accountItem.appendChild(messageCount);
+    accountItem.appendChild(createAccountActions(account));
     
     // Add click handler
     accountItem.addEventListener('click', () => {
