@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BurnerBuddy",
   "version": "1.1.0",
-  "description": "Your friendly privacy companion - fills forms with temporary data and provides a disposable inbox",
+  "description": "Fill sign-up forms with made-up details in one click. Includes a simulated inbox for testing. It can't receive real email.",
   "permissions": [
     "contextMenus",
     "activeTab",

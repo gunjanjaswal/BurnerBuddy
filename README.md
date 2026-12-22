@@ -18,9 +18,9 @@
 
 ---
 
-BurnerBuddy is a one-click consumer privacy tool that combines a **dummy data form filler** with a **simulated temporary inbox**. Sign up for services without handing over your real email address — avoid spam, dodge marketing lists, and keep your real identity out of databases you don't trust.
+BurnerBuddy is a one-click consumer privacy tool that combines a **dummy data form filler** with a **simulated temporary inbox**. Fill sign-up forms with made-up details instead of your own. It suits testing and sites that don't ask you to confirm an email address.
 
-> ⚠️ **Note:** The inbox is a *local simulation* for demos and testing. It does not connect to a real mail server — see [Technical Details](#-technical-details).
+> ⚠️ **Note:** The inbox is a *local simulation* for demos and testing. It can't receive real email, so sign-ups that need a confirmation link or code won't complete. See [Technical Details](#-technical-details).
 
 ## 📑 Table of Contents
 
@@ -131,6 +131,7 @@ Contributions are welcome! Open an issue or submit a pull request. Bug reports, 
 - Fill the current page straight from the popup, with a new identity or a saved one
 - Copy the email or password of a saved identity, or delete it
 - Form filling now works on sites built with React and similar frameworks
+- The store summary and this README now say plainly that the inbox is simulated and can't receive real email
 - Fixed saved identities disappearing after the browser put the extension to sleep
 
 ## 📄 License
