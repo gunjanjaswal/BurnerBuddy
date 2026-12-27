@@ -84,7 +84,7 @@ For questions, concerns, or feedback about this privacy policy:
 
 - **Email:** hello@gunjanjaswal.me
 - **Website:** [gunjanjaswal.me](https://gunjanjaswal.me)
-- **GitHub:** [github.com/gunjanjaiswal/BurnerBuddy](https://github.com/gunjanjaiswal/BurnerBuddy)
+- **GitHub:** [github.com/gunjanjaswal/BurnerBuddy](https://github.com/gunjanjaswal/BurnerBuddy)
 
 ---
 
